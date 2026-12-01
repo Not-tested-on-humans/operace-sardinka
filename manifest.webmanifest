@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Operace Sardinka",
+  "short_name": "Sardinka",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#15192c",
+  "theme_color": "#15192c",
+  "icons": [
+    { "src": "art/ikona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "art/ikona-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

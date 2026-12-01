@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15192c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Dva tučňáci, tulení hlídky a zlatá sardinka. Pět kooperativních loupeží pro dva na mobilu nebo počítači.">
+  <title>Operace Sardinka</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="art/ikona-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="rules.js"></script>
+  <script defer src="gamepad.js"></script>
+  <script defer src="touch.js"></script>
+  <script defer src="fullscreen.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="game">
+    <header class="masthead">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span> Operace Sardinka</div>
+      <div class="hud-side">
+        <button id="sound" class="quiet" type="button" aria-pressed="false">Zvuk vypnutý</button>
+        <button class="quiet fullscreen-button" type="button" aria-label="Celá obrazovka" title="Celá obrazovka" aria-pressed="false">
+          <span class="fullscreen-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <section id="intro" class="cover cover-intro" aria-labelledby="title">
+      <audio id="intro-music" src="audio/operace-sardinka.mp3" preload="none"></audio>
+      <div class="cover-copy">
+        <p class="eyebrow">Kooperativní hra pro dva</p>
+        <h1 id="title">Operace<br><span>Sardinka</span></h1>
+        <p>Proklouzněte kolem tuleních hlídek a odneste zlatou sardinku do iglú v pěti levelech.</p>
+        <p class="rotate-hint">Otočte mobil na šířku, ať máte každý svou páčku.</p>
+        <button id="start" class="primary" type="button">Spustit loupež</button>
+      </div>
+    </section>
+
+    <section id="play" tabindex="-1" aria-label="Herní plocha loupeže" hidden>
+      <div class="hud">
+        <div class="level-status">
+          <strong id="level-number"></strong>
+          <span id="level-name"></span>
+        </div>
+        <div class="mission" role="status" aria-atomic="true">
+          <h2 id="objective"></h2>
+          <p id="instruction"></p>
+        </div>
+        <div class="hud-side">
+          <div id="guard-status" class="guard-status" role="status" aria-atomic="true"></div>
+          <button id="pause" class="quiet" type="button">Pauza</button>
+          <button class="quiet fullscreen-button" type="button" aria-label="Celá obrazovka" title="Celá obrazovka" aria-pressed="false">
+            <span class="fullscreen-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <p class="rotate-hint rotate-play" role="status">Otočte mobil na šířku a pokračujte ve hře.</p>
+      <div class="arena">
+        <div class="touch-rail touch-red" role="group" aria-label="Ovládání červeného tučňáka">
+          <strong>Čepice</strong>
+          <div class="touch-stick" role="group" aria-label="Páčka červeného tučňáka"><span aria-hidden="true"></span></div>
+          <button class="touch-action" type="button">Akce</button>
+        </div>
+        <div class="playfield">
+          <canvas id="board" width="900" height="500" aria-label="Bludiště se dvěma tučňáky, tuleními strážci, rybími kýbly a iglú">
+            K hraní je potřeba prohlížeč s podporou prvku canvas.
+          </canvas>
+          <div id="paused" class="scrim" hidden>
+            <div class="pause-card">
+              <h2>Pauza</h2>
+              <div class="actions">
+                <button id="resume" class="primary" type="button">Pokračovat</button>
+                <button id="restart" class="quiet" type="button">Restartovat level</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="touch-rail touch-blue" role="group" aria-label="Ovládání tyrkysového tučňáka">
+          <strong>Šála</strong>
+          <div class="touch-stick" role="group" aria-label="Páčka tyrkysového tučňáka"><span aria-hidden="true"></span></div>
+          <button class="touch-action" type="button">Akce</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="finish" class="cover cover-finish" aria-labelledby="victory" hidden>
+      <div class="cover-copy">
+        <p id="finish-note" class="eyebrow"></p>
+        <h2 id="victory"><span id="finish-heading"></span> <span id="finish-accent"></span></h2>
+        <p id="summary"></p>
+        <p id="next-mission" hidden><strong id="next-level-name"></strong> <span id="next-level-hint"></span></p>
+        <p class="rotate-hint">Pro další loupež otočte mobil na šířku.</p>
+        <button id="again" class="primary" type="button">Zahrát znovu</button>
+      </div>
+    </section>
+
+    <div class="controls" aria-label="Ovládání">
+      <div class="controller">
+        <span class="player-dot red" aria-hidden="true"></span>
+        <div><strong>Červená čepice</strong><small>Hráč 1<span id="pad-0" hidden> · ovladač připojen</span></small></div>
+        <div class="keys" aria-label="Pohyb W A S D, akce E">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+          <span class="action-key"><kbd>E</kbd> akce</span>
+        </div>
+      </div>
+      <div class="controller">
+        <span class="player-dot blue" aria-hidden="true"></span>
+        <div><strong>Tyrkysová šála</strong><small>Hráč 2<span id="pad-1" hidden> · ovladač připojen</span></small></div>
+        <div class="keys" aria-label="Pohyb šipkami, akce Enter">
+          <span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+          <span class="action-key"><kbd>Enter</kbd> akce</span>
+        </div>
+      </div>
+      <div class="gamepad-guide">
+        <strong>Ovladač</strong>
+        <span>Páčka nebo směrový kříž</span>
+        <span><kbd>A / ✕</kbd> spustit / akce / další level</span>
+        <span><kbd>Menu / Options</kbd> pauza</span>
+        <span><kbd>Y / △</kbd> restart levelu v pauze</span>
+      </div>
+    </div>
+  </main>
+  <dialog id="fullscreen-help" aria-labelledby="fullscreen-title">
+    <h2 id="fullscreen-title">Celá obrazovka</h2>
+    <p><strong>Na iPhonu</strong> otevřete hru v Safari. V nabídce <strong>Sdílet</strong> vyberte <strong>Přidat na plochu</strong> a zapněte <strong>Otevřít jako webovou aplikaci</strong>, pokud se volba zobrazí. Hru pak spusťte z ikony na ploše.</p>
+    <p><strong>Na Androidu</strong> otevřete hru přímo v Chromu. Případně ji z jeho nabídky přidejte na plochu a spusťte z ikony.</p>
+    <form method="dialog"><button class="primary" type="submit">Zavřít</button></form>
+  </dialog>
+</body>
+</html>
