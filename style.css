@@ -452,3 +452,16 @@ kbd {
   .touch-red { grid-area: 2 / 1; justify-self: start; }
   .touch-blue { grid-area: 2 / 3; justify-self: end; }
 }
+
+@media (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10) and (max-width: 600px) {
+  .hud { gap: 6px; padding-inline: 5px; }
+  .hud-side { gap: 4px; }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10) and (max-width: 550px) {
+  .hud { display: grid; gap: 3px; }
+  .level-status { display: flex; justify-content: center; gap: 5px; }
+  .playfield {
+    width: min(100%, calc((100dvh - var(--screen-top) - var(--screen-bottom) - var(--stick-size) - 48px) * 1.8));
+  }
+}
