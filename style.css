@@ -74,6 +74,13 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
     linear-gradient(currentColor 0 0) bottom right / 2px 7px no-repeat;
 }
 .fullscreen-button[aria-pressed="true"] { color: var(--gold); }
+.fullscreen-button[aria-pressed="true"] .fullscreen-icon {
+  background-position:
+    left 0 top 5px, left 5px top 0,
+    right 0 top 5px, right 5px top 0,
+    left 0 bottom 5px, left 5px bottom 0,
+    right 0 bottom 5px, right 5px bottom 0;
+}
 .primary {
   min-height: 45px;
   padding: 11px 20px;
@@ -310,18 +317,19 @@ kbd {
 
 @media (pointer: coarse) and (orientation: landscape) {
   .game {
-    --screen-top: max(4px, env(safe-area-inset-top));
-    --screen-bottom: max(4px, env(safe-area-inset-bottom));
-    --stick-size: clamp(54px, 7.7vw, 84px);
-    --action-size: clamp(59px, 7.4vw, 82px);
-    --control-gap: clamp(22px, 3vw, 28px);
-    --rail-width: calc(var(--stick-size) + var(--control-gap) + var(--action-size));
+    --screen-top: env(safe-area-inset-top);
+    --screen-bottom: env(safe-area-inset-bottom);
+    --touch-size: clamp(59px, min(7.7vw, 22dvh), 84px);
     width: 100%;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    padding: var(--screen-top) max(7px, env(safe-area-inset-right))
-      var(--screen-bottom) max(7px, env(safe-area-inset-left));
+    padding: max(4px, var(--screen-top)) max(7px, env(safe-area-inset-right))
+      max(4px, var(--screen-bottom)) max(7px, env(safe-area-inset-left));
+  }
+  body[data-screen="play"] .game {
+    padding: var(--screen-top) env(safe-area-inset-right)
+      var(--screen-bottom) env(safe-area-inset-left);
   }
   body[data-screen="play"] .masthead { display: none; }
   .cover {
@@ -341,51 +349,59 @@ kbd {
   .cover-copy { width: min(60%, 440px); padding: 12px 0 15px 20px; }
   .cover-copy h1, .cover-copy h2 { font-size: clamp(2rem, 11dvh, 3.8rem); margin: 8px 0 12px; }
   .cover-copy p:not(.eyebrow) { margin-bottom: 12px; font-size: .94rem; }
-  #play { flex: 1; display: flex; flex-direction: column; outline: none; }
-  .hud { align-self: flex-end; min-height: 49px; gap: 10px; padding: 2px 6px 2px 9px; border-radius: 7px; }
-  .hud .mission {
+  #play { flex: 1; display: grid; position: relative; outline: none; }
+  #play .hud {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    inset: 4px 4px auto auto;
+    z-index: 2;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
   }
-  .hud-side { flex: none; gap: 6px; flex-wrap: nowrap; }
-  .guard-status { font-size: .65rem; line-height: 1.2; }
-  .level-status { font-size: .75rem; }
+  #play .hud :is(.level-status, .mission, .guard-status) { display: none; }
+  #play .hud-side { gap: 4px; }
   #pause { padding: 5px 8px; font-size: .8rem; }
   .arena {
-    flex: 1;
+    position: relative;
     display: grid;
-    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--rail-width);
-    gap: 4px;
-    align-items: center;
-    justify-items: center;
-    padding-top: 4px;
+    place-items: center;
   }
   .playfield {
-    width: min(100%, calc((100dvh - 57px - var(--screen-top) - var(--screen-bottom)) * 1.8));
-    border: 1px solid var(--edge);
-    border-radius: 8px;
+    width: min(100%, calc((100dvh - var(--screen-top) - var(--screen-bottom)) * 1.8));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
   .touch-rail {
     --accent: var(--red);
     --pad: #432b40;
     --faint: #ff928852;
+    position: absolute;
+    inset-block: 54px;
+    z-index: 1;
     display: grid;
-    grid-template-columns: var(--stick-size) var(--action-size);
-    align-items: center;
-    justify-items: center;
-    gap: 7px var(--control-gap);
-    width: var(--rail-width);
+    grid-template-rows: repeat(2, var(--touch-size));
+    align-content: space-between;
+    place-items: center;
     color: var(--accent);
+    pointer-events: none;
     user-select: none;
   }
-  .touch-blue { --accent: var(--blue); --pad: #223f4c; --faint: #70ebdd52; }
-  .touch-rail strong { grid-column: 1 / -1; font-size: .76rem; letter-spacing: .045em; }
+  .touch-blue {
+    --accent: var(--blue);
+    --pad: #223f4c;
+    --faint: #70ebdd52;
+    inset-inline-start: 4px;
+    grid-template-areas: "stick" "action";
+  }
+  .touch-red {
+    inset-inline-end: 4px;
+    grid-template-areas: "action" "stick";
+  }
   .touch-action {
-    width: 100%;
+    grid-area: action;
+    width: var(--touch-size);
     min-height: 44px;
     padding: 3px 4px;
     color: var(--accent);
@@ -398,9 +414,12 @@ kbd {
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
   }
+  .touch-blue .touch-action { transform: rotate(90deg); }
+  .touch-red .touch-action { transform: rotate(-90deg); }
   .touch-action[data-ready="true"] { color: #242135; background: var(--accent); border-color: var(--accent); }
   .touch-stick {
-    width: 100%;
+    grid-area: stick;
+    width: var(--touch-size);
     aspect-ratio: 1;
     display: grid;
     place-items: center;
@@ -429,39 +448,8 @@ kbd {
     pointer-events: none;
   }
   .touch-blue .touch-stick span { border-radius: 35%; }
-  .arena:has(#paused:not([hidden])) .touch-rail { opacity: .42; pointer-events: none; }
+  .touch-stick, .touch-action { pointer-events: var(--touch-events, auto); }
+  .arena:has(#paused:not([hidden])) .touch-rail { --touch-events: none; opacity: .42; }
   .pause-card h2 { font-size: 1.5rem; margin-bottom: 12px; }
   .pause-card .actions { flex-wrap: wrap; gap: 9px; }
-}
-
-@media (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10) {
-  #play {
-    display: grid;
-    grid-template-columns: minmax(var(--rail-width), 1fr) auto minmax(var(--rail-width), 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 6px;
-    align-items: center;
-  }
-  .arena { display: contents; }
-  .playfield {
-    grid-area: 1 / 1 / 2 / -1;
-    justify-self: center;
-    width: min(100%, calc((100dvh - var(--screen-top) - var(--screen-bottom) - var(--stick-size) - 33px) * 1.8));
-  }
-  .hud { grid-area: 2 / 2; justify-self: center; align-self: center; }
-  .touch-red { grid-area: 2 / 1; justify-self: start; }
-  .touch-blue { grid-area: 2 / 3; justify-self: end; }
-}
-
-@media (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10) and (max-width: 600px) {
-  .hud { gap: 6px; padding-inline: 5px; }
-  .hud-side { gap: 4px; }
-}
-
-@media (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10) and (max-width: 550px) {
-  .hud { display: grid; gap: 3px; }
-  .level-status { display: flex; justify-content: center; gap: 5px; }
-  .playfield {
-    width: min(100%, calc((100dvh - var(--screen-top) - var(--screen-bottom) - var(--stick-size) - 48px) * 1.8));
-  }
 }

@@ -26,7 +26,6 @@
     search: "prohledává okolí",
     chase: "honí vás!",
   };
-  const shortGuardLabels = { investigate: "slyší hluk", search: "hledá" };
   const guardPosts = [
     { name: "Přístav", marker: "P", color: "#ffe097", field: "#f4a75449" },
     { name: "Sklad", marker: "S", color: "#d9c7ff", field: "#a87be94e" },
@@ -42,7 +41,6 @@
   let padControls = gamepads.read([]);
   const touchLandscape = matchMedia("(pointer: coarse) and (orientation: landscape)");
   const touchPortrait = matchMedia("(pointer: coarse) and (orientation: portrait)");
-  const compactHud = matchMedia("(pointer: coarse) and (orientation: landscape) and (max-width: 700px)");
   const touchControls = globalThis.SardinkaTouch.mountTouchControls(byId("play"), useAction);
   const fullscreen = globalThis.SardinkaFullscreen?.(document, window);
   const fullscreenButtons = Array.from(document.querySelectorAll(".fullscreen-button"));
@@ -416,17 +414,16 @@
       byId("objective").textContent = details[0];
       byId("instruction").textContent = details[1];
     }
-    const compact = compactHud.matches;
-    const modes = `${compact}:${state.seals.map(seal => seal.mode).join(":")}`;
+    const modes = state.seals.map(seal => seal.mode).join(":");
     if (guardModes !== modes) {
       guardModes = modes;
       state.seals.forEach((seal, index) => {
         const badge = byId("guard-status").children[index];
-        const { name, marker } = guardPosts[index];
+        const { name } = guardPosts[index];
         const label = guardLabels[seal.mode];
         badge.dataset.mode = seal.mode;
         badge.title = `${name} · ${label}`;
-        badge.textContent = compact ? `${marker} · ${shortGuardLabels[seal.mode] ?? label}` : badge.title;
+        badge.textContent = badge.title;
       });
     }
     if (touchLandscape.matches) {
