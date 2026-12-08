@@ -403,7 +403,7 @@
       return ["Stráž vás načapala!", "Jste zpátky u iglú. Sardinka je zase v kýblu."];
     }
     if (state.phase === "escape") {
-      return ["Poplach! Oba do iglú!", "Tuleni zrychlili a vidí dál. Odlákejte je od trasy, kudy půjde nosič."];
+      return ["Poplach! Oba do iglú!", "Stráž po poplachu zrychlí a vidí dál. Odlákejte ji z cesty nosiči."];
     }
     return ["Propašujte sardinku ze skladu", state.level.hint];
   }

@@ -7,29 +7,33 @@ const put = Object.assign;
 const step = (state, duration, input = []) => {
   for (let t = 0; t < duration; t += 1 / 60) game.tick(state, 1 / 60, input);
 };
-const fresh = () => game.newHeist(() => 0.5);
+// The fixed coordinates in these rule tests belong to Přístaviště.
+const harborIndex = game.levels.findIndex(level => level.name === "Přístaviště");
+const customsIndex = game.levels.findIndex(level => level.name === "Celní sklad");
+const harbor = game.levels[harborIndex];
+const fresh = () => game.newHeist(() => 0.5, harborIndex);
 
 test("maze has multiple turns, routes around solid walls and uses circular corner collisions", () => {
   assert.ok(game.findPath, "maze pathfinding is missing");
   const a = at(7, 9);
   const b = at(11, 9);
-  assert.equal(game.clearLine(a, b), false);
-  assert.equal(game.sees({ ...a, angle:0 }, b), false);
-  const path = game.findPath(a, b);
+  assert.equal(game.clearLine(a, b, harbor), false);
+  assert.equal(game.sees({ ...a, angle:0 }, b, harbor), false);
+  const path = game.findPath(a, b, harbor);
   assert.ok(path.length > 4);
-  assert.ok(path.every(pos => game.canOccupy(pos, 9)));
+  assert.ok(path.every(pos => game.canOccupy(pos, 9, harbor)));
   assert.deepEqual(path.at(-1), b);
-  assert.equal(game.canOccupy({x:155,y:245}, 7), true);
-  assert.equal(game.canOccupy({x:156,y:244}, 7), false);
+  assert.equal(game.canOccupy({x:155,y:245}, 7, harbor), true);
+  assert.equal(game.canOccupy({x:156,y:244}, 7, harbor), false);
 });
 
 test("either penguin can make noise, carry the sardine, and hand it to the other", () => {
-  assert.ok(game.maze, "maze and its shared interactions are missing");
+  assert.ok(harbor, "maze and its shared interactions are missing");
   for (const index of [0, 1]) {
     const state = fresh();
-    put(state.players[index], game.maze.decoys[0]);
+    put(state.players[index], harbor.decoys[0]);
     assert.equal(game.act(state, index).type, "noise");
-    put(state.players[index], game.maze.loot);
+    put(state.players[index], harbor.loot);
     assert.equal(game.act(state, index).type, "loot");
     assert.equal(state.carrier, index);
     put(state.players[index], at(34, 8));
@@ -40,24 +44,24 @@ test("either penguin can make noise, carry the sardine, and hand it to the other
 });
 
 test("seal follows sound around a wall and then searches", () => {
-  assert.ok(game.maze, "maze and the guard's sound routing are missing");
+  assert.ok(harbor, "maze and the guard's sound routing are missing");
   const state = fresh();
   put(state.seals[0], at(11, 16));
-  put(state.players[0], game.maze.decoys[0]);
+  put(state.players[0], harbor.decoys[0]);
   assert.equal(game.act(state, 0).type, "noise");
   assert.equal(state.seals[0].mode, "investigate");
-  put(state.players[0], game.maze.home);
+  put(state.players[0], harbor.home);
   let searching = false;
   for (let frame = 0; frame < 360; frame++) {
     game.tick(state, 1/60, []);
-    assert.ok(game.canOccupy(state.seals[0], 9), "guard entered a solid wall");
+    assert.ok(game.canOccupy(state.seals[0], 9, harbor), "guard entered a solid wall");
     if (state.seals[0].mode === "search") { searching = true; break; }
   }
   assert.ok(searching, "guard never got around the wall to the sound");
 });
 
 test("a visible penguin is chased, disappearing behind a wall keeps last known position", () => {
-  assert.ok(game.maze, "stealth map is missing");
+  assert.ok(harbor, "stealth map is missing");
   const state = fresh();
   put(state.seals[0], at(7, 9), {angle: Math.PI / 2});
   const visible = {x: 150, y: 255};
@@ -70,14 +74,14 @@ test("a visible penguin is chased, disappearing behind a wall keeps last known p
 });
 
 test("fish bucket activity creates a puddle, which makes noise when slipped on", () => {
-  assert.ok(game.maze, "fish buckets are missing");
+  assert.ok(harbor, "fish buckets are missing");
   const state = fresh();
   const bucket = state.buckets[0];
   bucket.next = .01;
   step(state, 1.1);
   assert.ok(state.puddles.length, "the jump did not splash");
   const puddle = state.puddles[0];
-  assert.ok(game.canOccupy(puddle, 7));
+  assert.ok(game.canOccupy(puddle, 7, harbor));
   put(state.players[0], puddle);
   put(state.seals[0], at(13, 14));
   game.tick(state, 1/60, [[1,0]]);
@@ -87,15 +91,15 @@ test("fish bucket activity creates a puddle, which makes noise when slipped on",
 });
 
 test("carrying the sardine home still needs both players", () => {
-  assert.ok(game.maze, "maze extraction is missing");
+  assert.ok(harbor, "maze extraction is missing");
   const state = fresh();
-  put(state.players[0], game.maze.loot);
+  put(state.players[0], harbor.loot);
   game.act(state, 0);
-  put(state.players[0], game.maze.home);
+  put(state.players[0], harbor.home);
   put(state.players[1], at(7, 20));
   step(state, .1);
   assert.equal(state.phase, "escape");
-  put(state.players[1], game.maze.home);
+  put(state.players[1], harbor.home);
   step(state, .1);
   assert.equal(state.phase, "won");
 });
@@ -105,7 +109,7 @@ test("diagonal input rounds the drawn corner instead of snagging", () => {
   put(state.players[0], { x:151,y:223 });
   step(state, 1.1, [[1,1]]);
   assert.ok(state.players[0].x > 201, "player did not round the wall");
-  assert.ok(game.canOccupy(state.players[0], 7));
+  assert.ok(game.canOccupy(state.players[0], 7, harbor));
 });
 
 test("both patrols traverse their own circuits without crossing walls", () => {
@@ -117,7 +121,7 @@ test("both patrols traverse their own circuits without crossing walls", () => {
     game.tick(state, 1 / 60, []);
     state.seals.forEach((seal, index) => {
       waypoints[index].add(seal.patrolIndex);
-      assert.ok(game.canOccupy(seal, 9));
+      assert.ok(game.canOccupy(seal, 9, harbor));
     });
   }
   state.seals.forEach((seal, index) => assert.equal(waypoints[index].size, seal.patrol.length));
@@ -125,14 +129,14 @@ test("both patrols traverse their own circuits without crossing walls", () => {
 
 test("a caught team returns to the igloo and loses the sardine", () => {
   const state = fresh();
-  put(state.players[0], game.maze.loot);
+  put(state.players[0], harbor.loot);
   game.act(state, 0);
   put(state.seals[0], state.players[0]);
   game.tick(state, 1/60, []);
   assert.equal(state.caught, 1);
   assert.equal(state.carrier, null);
   assert.equal(state.phase, "steal");
-  assert.ok(state.players.every(player => Math.hypot(player.x - game.maze.home.x, player.y - game.maze.home.y) <= game.maze.homeRadius));
+  assert.ok(state.players.every(player => Math.hypot(player.x - harbor.home.x, player.y - harbor.home.y) <= harbor.homeRadius));
 });
 
 
@@ -140,7 +144,7 @@ test("one noise draws the closest available guard and leaves the other on patrol
   const state = fresh();
   put(state.seals[0], at(7, 14));
   put(state.seals[1], at(11, 16));
-  put(state.players[0], game.maze.decoys[0]);
+  put(state.players[0], harbor.decoys[0]);
   assert.equal(game.act(state, 0).heard, true);
   assert.deepEqual(state.seals.map(seal => seal.mode), ["investigate", "patrol"]);
 });
@@ -149,12 +153,12 @@ test("stealing activates wider vision and faster patrol without interrupting a d
   const quiet = fresh();
   const alarm = fresh();
   alarm.seals[1].mode = "investigate";
-  alarm.seals[1].target = game.maze.decoys[3];
-  put(alarm.players[1], game.maze.loot);
+  alarm.seals[1].target = harbor.decoys[3];
+  put(alarm.players[1], harbor.loot);
   assert.equal(game.act(alarm, 1).type, "loot");
   assert.ok(alarm.seals.every(seal => seal.alerted));
-  assert.deepEqual(alarm.seals[1].target, game.maze.decoys[3]);
-  assert.ok(game.visionRange(0, true) > game.visionRange(0, false));
+  assert.deepEqual(alarm.seals[1].target, harbor.decoys[3]);
+  assert.ok(game.visionRange(0, true, harbor) > game.visionRange(0, false, harbor));
   const start = quiet.seals[0].x;
   step(quiet, .1);
   step(alarm, .1);
@@ -180,7 +184,7 @@ test("holding a direction clears the upper shoulder of a crate from either side"
     for (let frame = 0; frame < 60; frame += 1) {
       step(state, 1 / 60, [[direction, 0]]);
       assert.equal(state.caught, 0);
-      assert.ok(game.canOccupy(penguin, 7));
+      assert.ok(game.canOccupy(penguin, 7, harbor));
     }
     assert.ok(direction * (penguin.x - end) > 0, "penguin snags on the upper edge despite aiming past it");
     assert.ok(penguin.y <= 313);
@@ -205,8 +209,8 @@ test("after losing sight, the guard checks a hidden corridor beyond a corner bef
   let returnedToPatrol = false;
   for (let frame = 0; frame < 600; frame += 1) {
     step(state, 1 / 60);
-    assert.ok(game.canOccupy(seal, 9));
-    if (seal.mode === "search" && !game.clearLine(last, seal)) checkedAroundWall = true;
+    assert.ok(game.canOccupy(seal, 9, harbor));
+    if (seal.mode === "search" && !game.clearLine(last, seal, harbor)) checkedAroundWall = true;
     if (seal.mode === "patrol") {
       returnedToPatrol = true;
       break;
@@ -242,7 +246,7 @@ test("either player can hit a fish bucket after a splash and the puddle stays sl
     assert.equal(state.puddles[0], puddle);
     assert.equal(puddle.until, expiry);
 
-    put(state.players[index], game.maze.home);
+    put(state.players[index], harbor.home);
     put(state.players[1 - index], puddle);
     const inputs = index === 0 ? [[0, 0], [1, 0]] : [[1, 0], [0, 0]];
     game.tick(state, 1 / 60, inputs);
@@ -253,24 +257,40 @@ test("either player can hit a fish bucket after a splash and the puddle stays sl
 
 test("the sardine can still be taken and its empty bucket then makes noise", () => {
   const state = fresh();
-  put(state.players[0], game.maze.loot);
+  put(state.players[0], harbor.loot);
   assert.equal(game.act(state, 0)?.type, "loot");
   assert.equal(game.act(state, 0)?.type, "noise");
 });
 
 test("a reachable bucket can be hit during a slide", () => {
   const state = fresh();
-  put(state.players[0], game.maze.fishBuckets[0], { slide: .4 });
+  put(state.players[0], harbor.fishBuckets[0], { slide: .4 });
   assert.equal(game.act(state, 0)?.type, "noise");
 });
 
 test("the added wet-bucket action does not override a ready handoff", () => {
   const state = fresh();
-  put(state.players[0], game.maze.loot);
+  put(state.players[0], harbor.loot);
   game.act(state, 0);
-  put(state.players[1], game.maze.loot);
+  put(state.players[1], harbor.loot);
   assert.equal(game.act(state, 0)?.type, "handoff");
   assert.equal(state.carrier, 1);
+});
+
+test("the campaign starts at the gentler Ledové molo before Přístaviště", () => {
+  const first = game.newHeist(() => .5);
+  const second = game.newHeist(() => .5, 1);
+  assert.deepEqual(game.levels.map(level => level.name), [
+    "Ledové molo", "Přístaviště", "Celní sklad", "Zamrzlý dok", "Noční přístav",
+  ]);
+  assert.equal(first.level, game.levels[0]);
+  assert.equal(first.seals.length, 1);
+  assert.ok(first.buckets.length < second.buckets.length, "let the team learn the controls with fewer puddles");
+  assert.ok(game.visionRange(0, true, first.level) < game.visionRange(0, true, second.level),
+    "the first guard should see less far even after the alarm");
+
+  const routeLength = ({ level }) => game.findPath(level.home, level.loot, level).length;
+  assert.ok(routeLength(first) < routeLength(second));
 });
 
 test("each heist has a connected route for both penguins and room for every patrol", () => {
@@ -302,12 +322,12 @@ test("each heist has a connected route for both penguins and room for every patr
   assert.equal(layouts.size, game.levels.length);
 });
 
-test("the final map blocks movement and sight where the first map is open", () => {
-  const state = game.newHeist(() => .5, 4);
+test("the final map blocks movement and sight where Přístaviště is open", () => {
+  const state = game.newHeist(() => .5, game.levels.length - 1);
   assert.ok(state.level, "the final map is missing");
   const from = at(7, 21);
   const across = at(10, 21);
-  assert.equal(game.clearLine(from, across), true);
+  assert.equal(game.clearLine(from, across, harbor), true);
   assert.equal(game.clearLine(from, across, state.level), false);
   put(state.players[0], from);
   step(state, .5, [[1, 0]]);
@@ -316,7 +336,7 @@ test("the final map blocks movement and sight where the first map is open", () =
 });
 
 test("getting caught on a later map restores that same heist at its own igloo", () => {
-  const state = game.newHeist(() => .5, 3);
+  const state = game.newHeist(() => .5, customsIndex);
   assert.ok(state.level && state.level !== game.maze, "starting a later heist should select its map");
   const { level } = state;
   put(state.players[0], level.loot);
@@ -332,7 +352,7 @@ test("getting caught on a later map restores that same heist at its own igloo", 
 });
 
 test("both penguins must return to the current igloo to complete a later heist", () => {
-  const state = game.newHeist(() => .5, 3);
+  const state = game.newHeist(() => .5, customsIndex);
   assert.ok(state.level && state.level !== game.maze, "starting a later heist should select its map");
   put(state.players[0], state.level.loot);
   assert.equal(game.act(state, 0)?.type, "loot");
